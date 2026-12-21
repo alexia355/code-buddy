@@ -1,0 +1,6 @@
+textual>=8.0,<9
+psutil>=5.9
+pygame>=2.6
+google-api-python-client>=2.100
+google-auth-oauthlib>=1.2
+pytest>=8.0
