@@ -1,0 +1,208 @@
+/* CodeBuddy theme: cozy dark background with axolotl pink and teal accents. */
+
+$bg: #181825;
+$surface: #1e1e2e;
+$surface-alt: #26263a;
+$text: #cdd6f4;
+$muted: #a6adc8;
+$pink: #f5a9b8;
+$pink-bright: #f38ba8;
+$teal: #2dd4bf;
+$teal-soft: #5eead4;
+$warning: #f9e2af;
+$danger: #f38ba8;
+
+Screen {
+    background: $bg;
+    color: $text;
+}
+
+Header {
+    background: $surface-alt;
+    color: $pink;
+}
+
+Footer {
+    background: $surface-alt;
+    color: $muted;
+}
+
+#main-layout {
+    height: 1fr;
+    width: 100%;
+    background: $bg;
+}
+
+/* Wide terminal: two side-by-side columns. */
+#columns {
+    grid-size: 2;
+    grid-columns: 1fr 1fr;
+    grid-gutter: 0 1;
+    height: 1fr;
+    padding: 1 1 0 1;
+}
+
+.column {
+    height: 1fr;
+    width: 100%;
+}
+
+/* Narrow terminal: stack the two columns vertically with scrolling. */
+#main-layout.narrow #columns {
+    grid-size: 1;
+    grid-columns: 1fr;
+    overflow-y: auto;
+}
+
+#main-layout.narrow .column {
+    height: auto;
+}
+
+#main-layout.narrow #tasks-panel {
+    height: auto;
+    min-height: 14;
+}
+
+/* Shared card style for all panels (pet, pomodoro, tasks, audio). */
+.panel {
+    background: $surface;
+    border: round $teal;
+    border-title-color: $pink;
+    border-title-style: bold;
+    padding: 0 1;
+    margin-bottom: 1;
+}
+
+.panel:focus-within {
+    border: round $pink;
+    border-title-color: $teal-soft;
+}
+
+#pet-panel {
+    height: 1fr;
+    min-height: 11;
+    content-align: center middle;
+}
+
+#timer-panel {
+    height: auto;
+    min-height: 10;
+}
+
+#audio-panel {
+    height: auto;
+    min-height: 5;
+}
+
+#tasks-panel {
+    height: 1fr;
+}
+
+/* Bottom system status bar (CPU and sync info). */
+.status-bar,
+#status-bar {
+    height: 3;
+    background: $surface-alt;
+    border: round $teal;
+    border-title-color: $teal-soft;
+    color: $text;
+    padding: 0 1;
+    margin: 0 1 1 1;
+    content-align: left middle;
+}
+
+/* Pomodoro panel widgets (from ui/timer.py). */
+#phase {
+    color: $teal-soft;
+    text-style: bold;
+    width: 100%;
+    text-align: center;
+    margin-bottom: 1;
+}
+
+#clock {
+    color: $pink;
+    text-align: center;
+    width: 100%;
+    margin-bottom: 1;
+}
+
+#progress {
+    width: 100%;
+    margin-bottom: 1;
+}
+
+#progress Bar > .bar--bar {
+    color: $pink;
+    background: $surface-alt;
+}
+
+#progress Bar > .bar--complete {
+    color: $teal;
+}
+
+.buttons {
+    height: auto;
+    align: center middle;
+    margin-top: 1;
+}
+
+.buttons Button {
+    margin: 0 1;
+    background: $surface-alt;
+    color: $text;
+    border: none;
+}
+
+.buttons Button:hover {
+    background: $teal;
+    color: $bg;
+}
+
+.buttons Button:focus {
+    background: $pink;
+    color: $bg;
+    text-style: bold;
+}
+
+/* Modal dialogs (used by Pomodoro durations and task add/edit screens). */
+ModalScreen {
+    align: center middle;
+    background: $bg 70%;
+}
+
+.dialog {
+    width: 48;
+    height: auto;
+    background: $surface;
+    border: round $pink;
+    padding: 1 2;
+}
+
+.dialog Label {
+    color: $teal-soft;
+    margin-top: 1;
+}
+
+.dialog Input {
+    background: $surface-alt;
+    color: $text;
+    border: tall $teal;
+}
+
+.dialog Input:focus {
+    border: tall $pink;
+}
+
+#error {
+    color: $danger;
+    text-style: bold;
+    height: auto;
+}
+
+.hint {
+    color: $muted;
+    text-align: center;
+    width: 100%;
+    margin-top: 1;
+}

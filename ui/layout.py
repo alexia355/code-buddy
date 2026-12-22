@@ -21,6 +21,7 @@ class MainLayout(Vertical):
     NARROW_WIDTH = 90
 
     BINDINGS = [
+        Binding("p", "focus_zone('pet-panel')", "Pet"),
         Binding("t", "focus_zone('timer-panel')", "Timer"),
         Binding("l", "focus_zone('tasks-panel')", "Tasks"),
         Binding("m", "focus_zone('audio-panel')", "Audio"),
@@ -51,9 +52,9 @@ class MainLayout(Vertical):
         with Grid(id="columns"):
             with Vertical(id="left-column", classes="column"):
                 yield self.pet
-                yield self.timer
                 yield self.audio
             with Vertical(id="right-column", classes="column"):
+                yield self.timer
                 yield self.tasks
         yield self.status_bar
         yield Footer()
