@@ -6,6 +6,151 @@ from storage import json_storage
 
 PET_FILE = "pet_state.json"
 
+# Color palette for the single pixel-art body template (UI renders pairs of rows as ▀ ▄ █).
+PALETTE: dict[str, str | None] = {
+    ".": None,        # Transparent panel background
+    "P": "#f26b9c",   # Axolotl pink outline & gills
+    "W": "#fff5f8",   # Creamy white body
+    "B": "#ff9ebb",   # Soft pink cheek blush
+    "E": "#4c2c3b",   # Dark plum eyes & worried eyebrows
+    "G": "#2dd4bf",   # Teal accent
+    "R": "#ff3b6b",   # Strawberry red
+    "L": "#4ade80",   # Strawberry green leaf
+    "S": "#38bdf8",   # Blue sweat drop
+    "Y": "#f9e2af",   # Studying lightbulb yellow
+    "M": "#94a3b8",   # Lightbulb screw base
+}
+
+# Single 44x32 body template: every mood swaps only the top sky, gills, eyes, mouth, or paws.
+BASE_BODY: tuple[str, ...] = (
+    "............................................",
+    "............................................",
+    "............................................",
+    "............................................",
+    "............................................",
+    "............................................",
+    "....PP............................PP........",
+    "...PPPP..........................PPPP.......",
+    "...PPPPP......PPPPPPPPPPPP......PPPPP.......",
+    "....PPPPP...PPWWWWWWWWWWWWPP...PPPPP........",
+    ".....PPPP..PWWWWWWWWWWWWWWWWP..PPPP.........",
+    ".PPP..PP..PWWWWWWWWWWWWWWWWWWP..PP..PPP.....",
+    "PPPPP....PWWWWWWWWWWWWWWWWWWWWP....PPPPP....",
+    ".PPPPP...PWWWWWWWWWWWWWWWWWWWWP...PPPPP.....",
+    "..PPPP..PWWWWWWWWWWWWWWWWWWWWWWP..PPPP......",
+    "........PWWWWWWWWWWWWWWWWWWWWWWP............",
+    "..PPP...PWWWWEEWWWWWWWWWWEEWWWWP...PPP......",
+    ".PPPPP..PWWWWEEWWWWWWWWWWEEWWWWP..PPPPP.....",
+    ".PPPPP..PWWBWBWWWPWPWPWWWBWBWWWP..PPPPP.....",
+    "..PPP...PWBWBWWWWWPWPWWWWWBWBWWP...PPP......",
+    "........PWWWWWWWWWWWWWWWWWWWWWWP............",
+    ".........PWWWWWWWWWWWWWWWWWWWWP.............",
+    "..........PPWWWWWWWWWWWWWWWWPP..............",
+    "............PPPPWWWWWWWWPPPP................",
+    "...............PWWWWWWWWP........PPP........",
+    "..............PWWWWWWWWWWP......PWWP........",
+    ".............PWWWPWWWWPWWWP....PWWP.........",
+    ".............PWWP.PPPP.PWWP..PPWWP..........",
+    ".............PWWP......PWWPPPWWPP...........",
+    "..............PP........PPPPPPP.............",
+    "............................................",
+    "............................................",
+)
+
+
+def _stamp(grid: list[list[str]], row0: int, col0: int, lines: tuple[str, ...]) -> None:
+    """Copy non-space pixels onto the template grid at (row0, col0)."""
+    for dr, line in enumerate(lines):
+        for dc, ch in enumerate(line):
+            if ch != " ":
+                grid[row0 + dr][col0 + dc] = ch
+
+
+def build_frame(mood: "Mood", step: int = 0) -> tuple[list[list[str]], list[tuple[int, int, str, str]]]:
+    """Build one animation frame from BASE_BODY for the given mood and step.
+
+    Returns (pixel_grid, text_overlays), where text_overlays holds crisp
+    terminal characters like sleeping 'z' and 'Z' at (text_row, col, char, color).
+    """
+    grid = [list(row) for row in BASE_BODY]
+    overlays: list[tuple[int, int, str, str]] = []
+    phase = step % 2
+
+    # Gentle gill wiggle on odd frames.
+    if phase == 1:
+        grid[11][1] = "."
+        grid[14][2] = "P"
+        grid[11][38] = "."
+        grid[14][37] = "P"
+
+    if mood is Mood.IDLE:
+        _stamp(
+            grid,
+            phase,
+            36,
+            (
+                ".PP.PP.",
+                "PWWPWWP",
+                "PWWWWWP",
+                ".PWWWP.",
+                "..PWP..",
+                "...P...",
+            ),
+        )
+    elif mood is Mood.STUDYING:
+        bulb = (
+            ("  YYY  ", " YYWYY ", " YYYYY ", "  YYY  ", "  MMM  ")
+            if phase == 0
+            else ("Y YYY Y", " YYWYY ", " YYYYY ", "Y YYY Y", "  MMM  ")
+        )
+        _stamp(grid, 0, 36, bulb)
+    elif mood is Mood.EATING:
+        # Happy ^ ^ eyes
+        for r in (16, 17):
+            for c in (12, 13, 14, 15, 23, 24, 25, 26):
+                grid[r][c] = "W"
+        _stamp(grid, 16, 12, (" EE ", "E  E"))
+        _stamp(grid, 16, 23, (" EE ", "E  E"))
+        if phase == 0:
+            # Open mouth + whole strawberry held between paws
+            for r in (18, 19):
+                for c in range(17, 22):
+                    grid[r][c] = "W"
+            _stamp(grid, 18, 18, ("PPP", "PPP"))
+            _stamp(grid, 25, 17, (" LLL ", "RRRRR", "RWRRR", " RRR ", "  R  "))
+        else:
+            # Happy chewing 'w' mouth + bitten strawberry
+            _stamp(grid, 25, 17, (" .L. ", "..RRR", "..RRR", " .RR ", "  R  "))
+    elif mood is Mood.SLEEPING:
+        for r in (16, 17):
+            for c in (12, 13, 14, 15, 23, 24, 25, 26):
+                grid[r][c] = "W"
+        _stamp(grid, 16, 12, ("E  E", " EE "))
+        _stamp(grid, 16, 23, ("E  E", " EE "))
+        for r in (18, 19):
+            for c in range(17, 22):
+                grid[r][c] = "W"
+        grid[19][19] = "P"
+        if phase == 0:
+            overlays = [(0, 37, "Z", "#5eead4"), (1, 34, "z", "#94e2d5")]
+        else:
+            overlays = [
+                (0, 38, "Z", "#5eead4"),
+                (1, 35, "z", "#94e2d5"),
+                (2, 32, "z", "#a6adc8"),
+            ]
+    elif mood is Mood.STRESSED:
+        # Keep the cute 2x2 eyes, add worried brows, small pout, and blue sweat drop.
+        _stamp(grid, 14, 12, ("  E", "EE "))
+        _stamp(grid, 14, 24, ("E  ", " EE"))
+        _stamp(grid, 11 + phase, 26, (" S ", "SSS", " S "))
+        for r in (18, 19):
+            for c in range(17, 22):
+                grid[r][c] = "W"
+        _stamp(grid, 18, 17, ("WPPPW", "PWWWP"))
+
+    return grid, overlays
+
 
 class Activity(Enum):
     """What the axolotl is actually doing based on the user's session."""
@@ -98,6 +243,12 @@ class Axolotl:
         """Current reminder or reaction line shown in the speech bubble."""
         lines = QUIPS[self.mood]
         return lines[self._quip_index % len(lines)]
+
+    def current_frame(
+        self, step: int = 0
+    ) -> tuple[list[list[str]], list[tuple[int, int, str, str]]]:
+        """Return the pixel grid and text overlays for the current mood and animation step."""
+        return build_frame(self.mood, step)
 
     def feed(self, duration: float | None = None) -> None:
         """Reward the axolotl when a task is completed."""
