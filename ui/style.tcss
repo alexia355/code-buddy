@@ -80,8 +80,26 @@ Footer {
 
 #pet-panel {
     height: 1fr;
-    min-height: 11;
+    min-height: 22;
+    align: center middle;
+}
+
+#pet-bubble {
+    width: auto;
     content-align: center middle;
+    margin-bottom: 1;
+}
+
+#pet-art {
+    width: auto;
+    height: auto;
+    content-align: center middle;
+}
+
+#pet-stats {
+    width: 100%;
+    text-align: center;
+    margin-top: 1;
 }
 
 #timer-panel {
