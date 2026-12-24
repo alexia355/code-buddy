@@ -21,12 +21,12 @@ class MainLayout(Vertical):
     NARROW_WIDTH = 90
 
     BINDINGS = [
-        Binding("1", "toggle_panel('timer')", "1:Timer"),
-        Binding("2", "toggle_panel('tasks')", "2:Tasks"),
-        Binding("3", "toggle_panel('audio')", "3:Sound"),
-        Binding("4", "toggle_panel('status')", "4:CPU"),
-        Binding("0", "toggle_zen", "0:Pet Only"),
-        Binding("p", "focus_zone('pet-panel')", "Pet"),
+        Binding("1", "toggle_panel('timer')", "Timer"),
+        Binding("2", "toggle_panel('tasks')", "Tasks"),
+        Binding("3", "toggle_panel('audio')", "Sound"),
+        Binding("4", "toggle_panel('status')", "CPU"),
+        Binding("0", "toggle_zen", "Zen"),
+        Binding("p", "focus_zone('pet-panel')", "Pet", show=False),
         Binding("t", "focus_zone('timer-panel')", "Timer", show=False),
         Binding("l", "focus_zone('tasks-panel')", "Tasks", show=False),
         Binding("m", "focus_zone('audio-panel')", "Audio", show=False),
@@ -62,7 +62,7 @@ class MainLayout(Vertical):
                 yield self.audio
                 yield self.status_bar
                 yield self.tasks
-        yield Footer()
+        yield Footer(show_command_palette=False)
 
     def on_resize(self, event: Resize) -> None:
         """Stack the columns vertically when the terminal becomes too narrow."""

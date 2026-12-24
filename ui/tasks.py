@@ -8,7 +8,8 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.message import Message
-from textual.widgets import Button, Label, OptionList
+from textual.screen import ModalScreen
+from textual.widgets import Button, Input, Label, OptionList
 from textual.widgets.option_list import Option
 
 from core.tasks import Task, TaskManager
@@ -49,6 +50,9 @@ class TaskPanel(Vertical):
 
     BINDINGS = [
         Binding("space", "toggle", "Toggle"),
+        Binding("n", "add", "New"),
+        Binding("e", "edit", "Edit"),
+        Binding("d", "delete", "Delete"),
     ]
 
     def __init__(self, manager: TaskManager):
@@ -60,6 +64,9 @@ class TaskPanel(Vertical):
         yield OptionList(id="task-list")
         with Horizontal(classes="buttons"):
             yield Button("Toggle", id="task-toggle", compact=True)
+            yield Button("New", id="task-add", compact=True)
+            yield Button("Edit", id="task-edit", compact=True)
+            yield Button("Delete", id="task-delete", compact=True)
 
     def on_mount(self) -> None:
         self.border_title = "Tasks"
@@ -104,3 +111,78 @@ class TaskPanel(Vertical):
         self.refresh_view()
         if newly_rewarded:
             self.post_message(self.Completed(task))
+
+    @on(Button.Pressed, "#task-add")
+    def action_add(self) -> None:
+        """Open a modal dialog to create a new task."""
+        self.app.push_screen(TaskScreen("New task"), self._apply_add)
+
+    def _apply_add(self, values: tuple[str, str] | None) -> None:
+        if values is None:
+            return
+        title, due_date = values
+        self.manager.add(title, due_date=due_date)
+        self.refresh_view(keep_index=len(self.manager.tasks) - 1)
+
+    @on(Button.Pressed, "#task-edit")
+    def action_edit(self) -> None:
+        """Open a modal dialog to edit the currently highlighted task."""
+        task = self.selected_task()
+        if task is None:
+            return
+        self._editing_id = task.id
+        screen = TaskScreen("Edit task", title=task.title, due_date=task.due_date)
+        self.app.push_screen(screen, self._apply_edit)
+
+    def _apply_edit(self, values: tuple[str, str] | None) -> None:
+        if values is None:
+            return
+        title, due_date = values
+        self.manager.edit(self._editing_id, title=title, due_date=due_date)
+        self.refresh_view()
+
+    @on(Button.Pressed, "#task-delete")
+    def action_delete(self) -> None:
+        """Delete the currently highlighted task."""
+        task = self.selected_task()
+        if task is None:
+            return
+        self.manager.delete(task.id)
+        self.refresh_view()
+
+
+class TaskScreen(ModalScreen):
+    """Modal dialog for creating or editing a task and its optional due date."""
+
+    BINDINGS = [("escape", "cancel", "Cancel")]
+
+    def __init__(self, heading: str, title: str = "", due_date: str = ""):
+        super().__init__()
+        self._heading = heading
+        self._title = title
+        self._due_date = due_date
+
+    def compose(self) -> ComposeResult:
+        with Vertical(classes="dialog"):
+            yield Label(self._heading)
+            yield Label("Title")
+            yield Input(self._title, placeholder="e.g. Finish DPP slides", id="task-title")
+            yield Label("Due date (optional, YYYY-MM-DD)")
+            yield Input(self._due_date, placeholder="2026-12-28", id="task-due")
+            yield Label("", id="error")
+            yield Label("Enter = save    Esc = cancel", classes="hint")
+
+    @on(Input.Submitted)
+    def save(self) -> None:
+        title = self.query_one("#task-title", Input).value
+        due_date = self.query_one("#task-due", Input).value
+        try:
+            # Reuse Task validation so title and date rules live in one place.
+            validated = Task(title=title, due_date=due_date)
+        except ValueError as exc:
+            self.query_one("#error", Label).update(str(exc))
+            return
+        self.dismiss((validated.title, validated.due_date))
+
+    def action_cancel(self) -> None:
+        self.dismiss(None)
