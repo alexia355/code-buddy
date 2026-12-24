@@ -5,7 +5,8 @@ from textual import on
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
-from textual.widgets import Button, Label, Static
+from textual.screen import ModalScreen
+from textual.widgets import Button, Input, Label, Static
 
 from core.pet import PALETTE, Axolotl, Mood
 
@@ -118,6 +119,7 @@ class PetPanel(Vertical):
         with Horizontal(classes="buttons"):
             yield Button("Pet ♡", id="pet-action", compact=True)
             yield Button("Walk: ON", id="walk-toggle", compact=True)
+            yield Button("Rename", id="rename", compact=True)
 
     def on_mount(self) -> None:
         self.border_title = f"Axolotl · {self.pet.name}"
@@ -169,3 +171,43 @@ class PetPanel(Vertical):
         """Toggle gentle walking inside the tank."""
         self.walk_enabled = not self.walk_enabled
         self.refresh_view()
+
+    @on(Button.Pressed, "#rename")
+    def ask_name(self) -> None:
+        """Open a small modal window so the user can name their axolotl."""
+        self.app.push_screen(RenameScreen(self.pet.name), self._apply_name)
+
+    def _apply_name(self, new_name: str | None) -> None:
+        if new_name is None:
+            return
+        self.pet.rename(new_name)
+        self.border_title = f"Axolotl · {self.pet.name}"
+        self.refresh_view()
+
+
+class RenameScreen(ModalScreen):
+    """Modal dialog for changing the axolotl's name."""
+
+    BINDINGS = [("escape", "cancel", "Cancel")]
+
+    def __init__(self, current_name: str):
+        super().__init__()
+        self._current_name = current_name
+
+    def compose(self) -> ComposeResult:
+        with Vertical(classes="dialog"):
+            yield Label("Axolotl name")
+            yield Input(self._current_name, id="pet-name")
+            yield Label("", id="error")
+            yield Label("Enter = save    Esc = cancel", classes="hint")
+
+    @on(Input.Submitted)
+    def save(self) -> None:
+        value = self.query_one("#pet-name", Input).value.strip()
+        if not value or len(value) > 20:
+            self.query_one("#error", Label).update("Use 1 to 20 characters")
+            return
+        self.dismiss(value)
+
+    def action_cancel(self) -> None:
+        self.dismiss(None)

@@ -96,6 +96,19 @@ def test_state_persists_across_restarts(data_dir):
     assert reloaded.tasks_fed == 1
 
 
+def test_rename_updates_and_validates_name(data_dir):
+    """Renaming saves the new name and rejects blank or overly long names."""
+    pet = Axolotl()
+    pet.rename("  Mochi  ")
+    assert Axolotl().name == "Mochi"
+
+    with pytest.raises(ValueError):
+        pet.rename("   ")
+    with pytest.raises(ValueError):
+        pet.rename("A" * 21)
+    assert pet.name == "Mochi"
+
+
 @pytest.mark.parametrize("mood", list(Mood))
 def test_every_mood_builds_two_distinct_animation_frames(mood):
     """Each mood produces a valid 44x32 pixel grid that animates between steps."""
