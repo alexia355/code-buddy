@@ -21,10 +21,15 @@ class MainLayout(Vertical):
     NARROW_WIDTH = 90
 
     BINDINGS = [
-        Binding("p", "focus_zone('pet-panel')", "Pet"),
-        Binding("t", "focus_zone('timer-panel')", "Timer"),
-        Binding("l", "focus_zone('tasks-panel')", "Tasks"),
-        Binding("m", "focus_zone('audio-panel')", "Audio"),
+        Binding("1", "toggle_panel('timer')", "Timer"),
+        Binding("2", "toggle_panel('tasks')", "Tasks"),
+        Binding("3", "toggle_panel('audio')", "Sound"),
+        Binding("4", "toggle_panel('status')", "CPU"),
+        Binding("0", "toggle_zen", "Zen"),
+        Binding("p", "focus_zone('pet-panel')", "Pet", show=False),
+        Binding("t", "focus_zone('timer-panel')", "Timer", show=False),
+        Binding("l", "focus_zone('tasks-panel')", "Tasks", show=False),
+        Binding("m", "focus_zone('audio-panel')", "Audio", show=False),
         Binding("q", "app.quit", "Quit"),
     ]
 
@@ -44,7 +49,7 @@ class MainLayout(Vertical):
         self.status_bar = (
             status_bar
             if status_bar is not None
-            else _placeholder("status-bar", "System", classes="status-bar")
+            else _placeholder("status-bar", "CPU", classes="panel status-bar")
         )
 
     def compose(self) -> ComposeResult:
@@ -52,16 +57,49 @@ class MainLayout(Vertical):
         with Grid(id="columns"):
             with Vertical(id="left-column", classes="column"):
                 yield self.pet
-                yield self.audio
             with Vertical(id="right-column", classes="column"):
                 yield self.timer
+                yield self.audio
+                yield self.status_bar
                 yield self.tasks
-        yield self.status_bar
-        yield Footer()
+        yield Footer(show_command_palette=False)
 
     def on_resize(self, event: Resize) -> None:
         """Stack the columns vertically when the terminal becomes too narrow."""
         self.set_class(event.size.width < self.NARROW_WIDTH, "narrow")
+
+    def _sync_columns(self) -> None:
+        """Hide the right column and expand the pet when all right-side panels are hidden."""
+        right_visible = (
+            self.timer.display
+            or self.audio.display
+            or self.status_bar.display
+            or self.tasks.display
+        )
+        self.query_one("#right-column", Vertical).display = right_visible
+        self.set_class(not right_visible, "single-column")
+
+    def action_toggle_panel(self, name: str) -> None:
+        """Show or hide an optional panel (timer, tasks, audio, or status)."""
+        panels = {
+            "timer": self.timer,
+            "tasks": self.tasks,
+            "audio": self.audio,
+            "status": self.status_bar,
+        }
+        panel = panels.get(name)
+        if panel is None:
+            return
+        panel.display = not panel.display
+        self._sync_columns()
+
+    def action_toggle_zen(self) -> None:
+        """Toggle Pet-only mode (hide right-side panels, or bring them all back)."""
+        optional = (self.timer, self.tasks, self.audio, self.status_bar)
+        show_all = not any(panel.display for panel in optional)
+        for panel in optional:
+            panel.display = show_all
+        self._sync_columns()
 
     def action_focus_zone(self, panel_id: str) -> None:
         """Move keyboard focus to a panel or its first interactive control."""

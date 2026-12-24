@@ -3,8 +3,8 @@
 $bg: #181825;
 $surface: #1e1e2e;
 $surface-alt: #26263a;
-$text: #cdd6f4;
-$muted: #a6adc8;
+$text: #fff0f5;
+$muted: #c8b6c2;
 $pink: #f5a9b8;
 $pink-bright: #f38ba8;
 $teal: #2dd4bf;
@@ -33,13 +33,13 @@ Footer {
     background: $bg;
 }
 
-/* Wide terminal: two side-by-side columns. */
+/* Wide terminal: Axolotl on the full left half, tools & tasks on the right half. */
 #columns {
     grid-size: 2;
     grid-columns: 1fr 1fr;
     grid-gutter: 0 1;
     height: 1fr;
-    padding: 1 1 0 1;
+    padding: 0 1;
 }
 
 .column {
@@ -52,6 +52,12 @@ Footer {
     grid-size: 1;
     grid-columns: 1fr;
     overflow-y: auto;
+}
+
+/* Single-column mode when all right-side panels are hidden (Pet-only Zen mode). */
+#main-layout.single-column #columns {
+    grid-size: 1;
+    grid-columns: 1fr;
 }
 
 #main-layout.narrow .column {
@@ -70,7 +76,7 @@ Footer {
     border-title-color: $pink;
     border-title-style: bold;
     padding: 0 1;
-    margin-bottom: 1;
+    margin-bottom: 0;
 }
 
 .panel:focus-within {
@@ -80,52 +86,97 @@ Footer {
 
 #pet-panel {
     height: 1fr;
-    min-height: 22;
     align: center middle;
+    margin-bottom: 0;
 }
 
 #pet-bubble {
     width: auto;
     content-align: center middle;
-    margin-bottom: 1;
+    margin-bottom: 0;
 }
 
 #pet-art {
     width: auto;
-    height: auto;
+    height: 16;
     content-align: center middle;
 }
 
 #pet-stats {
     width: 100%;
     text-align: center;
+    margin-top: 0;
+}
+
+#pet-panel .buttons {
     margin-top: 1;
 }
 
+#pet-action,
+#rename {
+    width: 10;
+}
+
+#walk-toggle {
+    width: 14;
+}
+
 #timer-panel {
+    width: 100%;
     height: auto;
-    min-height: 10;
+    min-height: 7;
 }
 
 #audio-panel {
+    width: 100%;
     height: auto;
-    min-height: 5;
+    min-height: 4;
+}
+
+#audio-panel .buttons {
+    margin-bottom: 0;
+}
+
+#audio-panel .buttons:first-child {
+    margin-bottom: 1;
 }
 
 #tasks-panel {
     height: 1fr;
+    min-height: 6;
+    margin-bottom: 0;
 }
 
-/* Bottom system status bar (CPU and sync info). */
+#tasks-empty {
+    color: $muted;
+    width: 100%;
+    text-align: center;
+    padding: 1 0;
+}
+
+#task-list {
+    height: 1fr;
+    background: $surface;
+    border: none;
+}
+
+#task-list > .option-list--option-highlighted {
+    background: $surface-alt;
+    color: $text;
+}
+
+/* Compact CPU & status panel in the right column. */
 .status-bar,
 #status-bar {
+    width: 100%;
     height: 3;
-    background: $surface-alt;
+    background: $surface;
     border: round $teal;
-    border-title-color: $teal-soft;
+    border-title-color: $pink;
+    border-title-style: bold;
     color: $text;
     padding: 0 1;
-    margin: 0 1 1 1;
+    margin-bottom: 0;
     content-align: left middle;
 }
 
@@ -135,19 +186,23 @@ Footer {
     text-style: bold;
     width: 100%;
     text-align: center;
-    margin-bottom: 1;
+    margin-bottom: 0;
 }
 
 #clock {
     color: $pink;
     text-align: center;
     width: 100%;
-    margin-bottom: 1;
+    margin-bottom: 0;
 }
 
 #progress {
     width: 100%;
-    margin-bottom: 1;
+    margin-bottom: 0;
+}
+
+#progress Bar {
+    width: 1fr;
 }
 
 #progress Bar > .bar--bar {
@@ -162,10 +217,12 @@ Footer {
 .buttons {
     height: auto;
     align: center middle;
-    margin-top: 1;
+    margin-top: 0;
 }
 
 .buttons Button {
+    min-width: 5;
+    padding: 0 1;
     margin: 0 1;
     background: $surface-alt;
     color: $text;

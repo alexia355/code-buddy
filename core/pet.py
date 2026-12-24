@@ -290,6 +290,15 @@ class Axolotl:
         self.save()
         return self.speech
 
+    def rename(self, new_name: str) -> str:
+        """Change the axolotl's name and save it to pet_state.json."""
+        cleaned = new_name.strip()
+        if not cleaned or len(cleaned) > 20:
+            raise ValueError("Name must be between 1 and 20 characters")
+        self.name = cleaned
+        self.save()
+        return self.name
+
     def tick(self, elapsed: float = 1.0) -> None:
         """Advance temporary eating timer and periodic coding reminders."""
         if elapsed <= 0:
