@@ -25,6 +25,9 @@ def render_half_blocks(
     grid: list[list[str]],
     overlays: list[tuple[int, int, str, str]] | None = None,
     pad_left: int = 0,
+    pad_right: int = 0,
+    pad_top: int = 0,
+    pad_bottom: int = 0,
 ) -> Text:
     """Convert a 2D palette grid into Rich half-block characters (▀, ▄, █).
 
@@ -38,14 +41,18 @@ def render_half_blocks(
 
     rendered = Text()
     width = len(grid[0])
-    pad = " " * max(0, pad_left)
+    left_pad = " " * max(0, pad_left)
+    right_pad = " " * max(0, pad_right)
+
+    if pad_top > 0:
+        rendered.append("\n" * pad_top)
 
     for y in range(0, len(grid), 2):
         line_index = y // 2
         if line_index > 0:
             rendered.append("\n")
-        if pad:
-            rendered.append(pad)
+        if left_pad:
+            rendered.append(left_pad)
 
         top_row = grid[y]
         bot_row = grid[y + 1]
@@ -69,6 +76,12 @@ def render_half_blocks(
             else:
                 rendered.append("▀", style=f"{top_color} on {bot_color}")
 
+        if right_pad:
+            rendered.append(right_pad)
+
+    if pad_bottom > 0:
+        rendered.append("\n" * pad_bottom)
+
     return rendered
 
 
@@ -82,16 +95,16 @@ def format_bubble(message: str) -> Text:
     bubble = Text()
     bubble.append(f"╭{bar}╮\n", style="#f5a9b8")
     bubble.append("│", style="#f5a9b8")
-    bubble.append(inner, style="#cdd6f4")
+    bubble.append(inner, style="#fff0f5")
     bubble.append("│\n", style="#f5a9b8")
     bubble.append(f"╰{bar}╯\n", style="#f5a9b8")
     bubble.append(f"{' ' * dot_col}o\n", style="#f5a9b8")
-    bubble.append(f"{' ' * (dot_col - 1)}°", style="#f5a9b8")
+    bubble.append(f"{' ' * (dot_col + 1)}°", style="#f5a9b8")
     return bubble
 
 
-def _bar(value: int, filled_color: str) -> Text:
-    """Draw a compact 5-block Tamagotchi meter (e.g. ■■■■□)."""
+def _bar(value: int, filled_color: str = "#f5a9b8") -> Text:
+    """Draw a compact 5-square meter (e.g. ■■■■□)."""
     filled = round(max(0, min(100, value)) / 20)
     meter = Text()
     meter.append("■" * filled, style=filled_color)
@@ -111,6 +124,10 @@ class PetPanel(Vertical):
         self.pet = pet
         self.walk_enabled = walk_enabled
         self._step = 0
+        self._pos_x = 0
+        self._dir_x = 1
+        self._pos_y = 0
+        self._dir_y = 1
 
     def compose(self) -> ComposeResult:
         yield Static(id="pet-bubble")
@@ -128,33 +145,67 @@ class PetPanel(Vertical):
         self.refresh_view()
 
     def _animate(self) -> None:
-        """Advance the animation frame and companion timers every 0.5 seconds."""
+        """Advance the animation frame, roaming position, and companion timers every 0.5s."""
         self.pet.tick(0.5)
         self._step += 1
+        self._step_roam()
         self.refresh_view()
 
-    def _walk_offset(self) -> int:
-        """Gentle left-right waddle inside the tank when idle or stressed."""
-        if not self.walk_enabled:
-            return 2
-        if self.pet.mood not in (Mood.IDLE, Mood.STRESSED):
-            return 2
-        return WALK_OFFSETS[self._step % len(WALK_OFFSETS)]
+    def _is_roaming(self) -> bool:
+        """True when the axolotl should actively roam around its tank."""
+        return self.walk_enabled and self.pet.mood in (Mood.IDLE, Mood.STRESSED)
+
+    def _step_roam(self) -> tuple[int, int]:
+        """Update and return (dx, dy) offset so the axolotl visibly roams its tank."""
+        if not self._is_roaming():
+            self._pos_x = 0
+            self._pos_y = 0
+            return 0, 0
+
+        # Stay strictly inside the panel walls so gills never clip and bubble/buttons stay still.
+        range_x = max(0, min(24, (self.content_size.width - 44) // 2))
+
+        if range_x > 0:
+            step_x = 2 if range_x >= 6 else 1
+            self._pos_x += self._dir_x * step_x
+            if self._pos_x >= range_x:
+                self._pos_x = range_x
+                self._dir_x = -1
+            elif self._pos_x <= -range_x:
+                self._pos_x = -range_x
+                self._dir_x = 1
+        else:
+            self._pos_x = 0
+
+        return self._pos_x, 0
 
     def refresh_view(self) -> None:
         """Redraw the speech bubble, animated axolotl sprite, and stat meters."""
         grid, overlays = self.pet.current_frame(self._step)
-        sprite = render_half_blocks(grid, overlays, pad_left=self._walk_offset())
+        if self._is_roaming() and self.pet.mood is Mood.IDLE:
+            # Remove the sky/heart rows (0..5) and right margin (40..43) while roaming
+            # so the axolotl has extra space to swim freely without touching the bubble.
+            grid = [row[:40] for row in grid[6:30]]
+            overlays = []
+
+        sprite = render_half_blocks(grid, overlays)
+        dx, dy = (self._pos_x, 0) if self._is_roaming() else (0, 0)
 
         stats = Text()
-        stats.append("Happy ", style="#cdd6f4")
-        stats.append_text(_bar(self.pet.happiness, "#f5a9b8"))
-        stats.append(f"   {MOOD_LABELS[self.pet.mood]}   ", style="bold #5eead4")
-        stats.append("Full ", style="#cdd6f4")
-        stats.append_text(_bar(self.pet.fullness, "#2dd4bf"))
+        stats.append("Happy ", style="#fff0f5")
+        stats.append_text(_bar(self.pet.happiness))
+        stats.append("  ·  ", style="#585b70")
+        stats.append(MOOD_LABELS[self.pet.mood], style="bold #5eead4")
+        stats.append("  ·  ", style="#585b70")
+        stats.append(" Full ", style="#fff0f5")
+        stats.append_text(_bar(self.pet.fullness))
+
+        art = self.query_one("#pet-art", Static)
+        art.update(sprite)
+        art.styles.offset = (dx, dy)
+        art.refresh(layout=True)
 
         self.query_one("#pet-bubble", Static).update(format_bubble(self.pet.speech))
-        self.query_one("#pet-art", Static).update(sprite)
         self.query_one("#pet-stats", Label).update(stats)
         self.query_one("#walk-toggle", Button).label = (
             "Walk: ON" if self.walk_enabled else "Walk: OFF"
@@ -168,7 +219,7 @@ class PetPanel(Vertical):
 
     @on(Button.Pressed, "#walk-toggle")
     def toggle_walk(self) -> None:
-        """Toggle gentle walking inside the tank."""
+        """Toggle between automatic roaming and staying still in the center."""
         self.walk_enabled = not self.walk_enabled
         self.refresh_view()
 
