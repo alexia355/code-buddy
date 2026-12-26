@@ -29,6 +29,7 @@ class CodeBuddyApp(App):
     TITLE = "CodeBuddy"
     CSS_PATH = "ui/style.tcss"
     ENABLE_COMMAND_PALETTE = False
+    ALLOW_SELECT = False
     # Only keys that the layout and the panels don't already use.
     BINDINGS = [
         Binding("s", "toggle_timer", "Start/Pause"),
