@@ -17,9 +17,28 @@ Screen {
     color: $text;
 }
 
-Header {
+#top-bar {
+    height: 1;
+    width: 100%;
     background: $surface-alt;
-    color: $pink;
+    padding: 0 1;
+}
+
+#brand-title {
+    background: $pink;
+    color: $bg;
+    text-style: bold;
+}
+
+#brand-subtitle {
+    color: $muted;
+    margin-left: 2;
+    width: 1fr;
+}
+
+#top-clock {
+    color: $teal-soft;
+    text-style: bold;
 }
 
 Footer {
@@ -39,7 +58,7 @@ Footer {
     grid-columns: 1fr 1fr;
     grid-gutter: 0 1;
     height: 1fr;
-    padding: 0 1;
+    padding: 1 1 0 1;
 }
 
 .column {
@@ -86,30 +105,35 @@ Footer {
 
 #pet-panel {
     height: 1fr;
-    align: center middle;
     margin-bottom: 0;
 }
 
 #pet-bubble {
-    width: auto;
-    content-align: center middle;
-    margin-bottom: 0;
+    width: 100%;
+    height: auto;
+    content-align: center top;
+    margin-top: 1;
 }
 
 #pet-art {
-    width: auto;
-    height: 16;
-    content-align: center middle;
+    width: 100%;
+    height: 1fr;
+    content-align: left top;
 }
 
 #pet-stats {
     width: 100%;
+    height: auto;
     text-align: center;
     margin-top: 0;
 }
 
 #pet-panel .buttons {
+    width: 100%;
+    height: auto;
+    align: center middle;
     margin-top: 1;
+    margin-bottom: 1;
 }
 
 #pet-action,

@@ -1,5 +1,7 @@
 """Axolotl companion panel: half-block pixel renderer, speech bubble, and 0.5s animation."""
 
+import random
+
 from rich.text import Text
 from textual import on
 from textual.app import ComposeResult
@@ -124,9 +126,9 @@ class PetPanel(Vertical):
         self.pet = pet
         self.walk_enabled = walk_enabled
         self._step = 0
-        self._pos_x = 0
+        self._pos_x: int | None = None
+        self._pos_y: int | None = None
         self._dir_x = 1
-        self._pos_y = 0
         self._dir_y = 1
 
     def compose(self) -> ComposeResult:
@@ -140,11 +142,16 @@ class PetPanel(Vertical):
 
     def on_mount(self) -> None:
         self.border_title = f"Axolotl · {self.pet.name}"
-        # Run animation every 0.5s without blocking keyboard or mouse input.
-        self.set_interval(0.5, self._animate)
+        # Note: Textual's Widget.__init__ reserves `self._animate = None`, so we use
+        # `_tick_animation` to run every 0.5s without blocking keyboard input.
+        self.set_interval(0.5, self._tick_animation)
         self.refresh_view()
 
-    def _animate(self) -> None:
+    def on_resize(self) -> None:
+        """Re-center the axolotl immediately whenever the terminal is resized."""
+        self.refresh_view()
+
+    def _tick_animation(self) -> None:
         """Advance the animation frame, roaming position, and companion timers every 0.5s."""
         self.pet.tick(0.5)
         self._step += 1
@@ -155,41 +162,87 @@ class PetPanel(Vertical):
         """True when the axolotl should actively roam around its tank."""
         return self.walk_enabled and self.pet.mood in (Mood.IDLE, Mood.STRESSED)
 
-    def _step_roam(self) -> tuple[int, int]:
-        """Update and return (dx, dy) offset so the axolotl visibly roams its tank."""
-        if not self._is_roaming():
-            self._pos_x = 0
-            self._pos_y = 0
-            return 0, 0
+    def _arena_bounds(self, sprite_width: int, sprite_height: int) -> tuple[int, int]:
+        """Return (max_x, max_y) available inside the open tank arena."""
+        art = self.query_one("#pet-art", Static)
+        arena_w = art.size.width or self.content_size.width
+        arena_h = art.size.height
+        return max(0, arena_w - sprite_width), max(0, arena_h - sprite_height)
 
-        # Stay strictly inside the panel walls so gills never clip and bubble/buttons stay still.
-        range_x = max(0, min(24, (self.content_size.width - 44) // 2))
+    def _step_roam(self) -> None:
+        """Move the axolotl freely in 2D across the open tank arena."""
+        sprite_w = 40 if self.pet.mood is Mood.IDLE else 44
+        sprite_h = 12 if self.pet.mood is Mood.IDLE else 16
+        max_x, max_y = self._arena_bounds(sprite_w, sprite_h)
 
-        if range_x > 0:
-            step_x = 2 if range_x >= 6 else 1
+        if not self._is_roaming() or (max_x == 0 and max_y == 0):
+            self._pos_x = max_x // 2
+            self._pos_y = max_y // 2
+            return
+
+        if self._pos_x is None or self._pos_y is None:
+            self._pos_x = max_x // 2
+            self._pos_y = max_y // 2
+
+        # Occasional gentle direction change so it explores the tank naturally.
+        if self._step % 14 == 0:
+            self._dir_x = random.choice((-1, 1))
+        if self._step % 10 == 0:
+            self._dir_y = random.choice((-1, 1))
+
+        if max_x > 0:
+            step_x = 2 if max_x >= 16 else 1
             self._pos_x += self._dir_x * step_x
-            if self._pos_x >= range_x:
-                self._pos_x = range_x
+            if self._pos_x >= max_x:
+                self._pos_x = max_x
                 self._dir_x = -1
-            elif self._pos_x <= -range_x:
-                self._pos_x = -range_x
+            elif self._pos_x <= 0:
+                self._pos_x = 0
                 self._dir_x = 1
         else:
             self._pos_x = 0
 
-        return self._pos_x, 0
+        if max_y > 0 and self._step % 2 == 0:
+            self._pos_y += self._dir_y
+            if self._pos_y >= max_y:
+                self._pos_y = max_y
+                self._dir_y = -1
+            elif self._pos_y <= 0:
+                self._pos_y = 0
+                self._dir_y = 1
+        elif max_y == 0:
+            self._pos_y = 0
 
     def refresh_view(self) -> None:
-        """Redraw the speech bubble, animated axolotl sprite, and stat meters."""
+        """Redraw the thought bubble, animated axolotl sprite, and stat meters."""
         grid, overlays = self.pet.current_frame(self._step)
         if self._is_roaming() and self.pet.mood is Mood.IDLE:
-            # Remove the sky/heart rows (0..5) and right margin (40..43) while roaming
-            # so the axolotl has extra space to swim freely without touching the bubble.
+            # Remove the sky/heart rows (0..5) and right margin (40..43) while roaming,
+            # including the 1px bottom tip of the heart when it bobs down onto row 6.
             grid = [row[:40] for row in grid[6:30]]
+            grid[0][39] = "."
             overlays = []
 
-        sprite = render_half_blocks(grid, overlays)
-        dx, dy = (self._pos_x, 0) if self._is_roaming() else (0, 0)
+        sprite_width = len(grid[0])
+        sprite_height = len(grid) // 2
+        max_x, max_y = self._arena_bounds(sprite_width, sprite_height)
+
+        if self._is_roaming() and (max_x > 0 or max_y > 0):
+            if self._pos_x is None or self._pos_y is None:
+                self._pos_x = max_x // 2
+                self._pos_y = max_y // 2
+            pad_left = max(0, min(self._pos_x, max_x))
+            pad_top = max(0, min(self._pos_y, max_y))
+        else:
+            pad_left = max_x // 2
+            pad_top = max_y // 2
+
+        sprite = render_half_blocks(
+            grid,
+            overlays,
+            pad_left=pad_left,
+            pad_top=pad_top,
+        )
 
         stats = Text()
         stats.append("Happy ", style="#fff0f5")
@@ -200,11 +253,7 @@ class PetPanel(Vertical):
         stats.append(" Full ", style="#fff0f5")
         stats.append_text(_bar(self.pet.fullness))
 
-        art = self.query_one("#pet-art", Static)
-        art.update(sprite)
-        art.styles.offset = (dx, dy)
-        art.refresh(layout=True)
-
+        self.query_one("#pet-art", Static).update(sprite)
         self.query_one("#pet-bubble", Static).update(format_bubble(self.pet.speech))
         self.query_one("#pet-stats", Label).update(stats)
         self.query_one("#walk-toggle", Button).label = (
