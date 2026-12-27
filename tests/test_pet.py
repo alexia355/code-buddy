@@ -64,14 +64,20 @@ def test_rest_and_go_idle_update_activity(data_dir):
     assert pet.mood is Mood.IDLE
 
 
-def test_pet_interaction_cycles_speech_and_boosts_happiness(data_dir):
-    """Petting increases happiness and rotates the companion's reminder message."""
+def test_pet_interaction_triggers_happy_mood_and_boosts_happiness(data_dir):
+    """Petting enters Mood.HAPPY temporarily, boosts happiness, and restores activity."""
     pet = Axolotl()
+    pet.start_studying()
     pet.happiness = 50
-    first = pet.speech
-    second = pet.pet()
+    before = pet.speech
+    after = pet.pet(duration=3.5)
+
+    assert pet.mood is Mood.HAPPY
     assert pet.happiness == 55
-    assert second != first
+    assert after != before
+
+    pet.tick(3.5)
+    assert pet.mood is Mood.STUDYING
 
 
 def test_tick_rotates_coding_reminders(data_dir):

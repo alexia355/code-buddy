@@ -16,6 +16,7 @@ MOOD_LABELS = {
     Mood.IDLE: "● Idle",
     Mood.STUDYING: "✦ Studying",
     Mood.EATING: "♥ Eating",
+    Mood.HAPPY: "♥ Happy",
     Mood.SLEEPING: "zZz Sleeping",
     Mood.STRESSED: "! High CPU",
 }
@@ -176,6 +177,13 @@ class PetPanel(Vertical):
         max_x, max_y = self._arena_bounds(sprite_w, sprite_h)
 
         if not self._is_roaming() or (max_x == 0 and max_y == 0):
+            # When paused briefly for Eating or Happy while Walk is ON, stay on the spot
+            # instead of teleporting back to center!
+            if self.walk_enabled and self.pet.mood in (Mood.EATING, Mood.HAPPY):
+                if self._pos_x is not None and self._pos_y is not None:
+                    self._pos_x = max(0, min(self._pos_x, max_x))
+                    self._pos_y = max(0, min(self._pos_y, max_y))
+                    return
             self._pos_x = max_x // 2
             self._pos_y = max_y // 2
             return
@@ -227,7 +235,10 @@ class PetPanel(Vertical):
         sprite_height = len(grid) // 2
         max_x, max_y = self._arena_bounds(sprite_width, sprite_height)
 
-        if self._is_roaming() and (max_x > 0 or max_y > 0):
+        keep_spot = self._is_roaming() or (
+            self.walk_enabled and self.pet.mood in (Mood.EATING, Mood.HAPPY)
+        )
+        if keep_spot and (max_x > 0 or max_y > 0):
             if self._pos_x is None or self._pos_y is None:
                 self._pos_x = max_x // 2
                 self._pos_y = max_y // 2

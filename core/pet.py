@@ -1,6 +1,7 @@
 """Virtual axolotl companion logic, independent of the user interface."""
 
 from enum import Enum
+import random
 
 from storage import json_storage
 
@@ -121,6 +122,16 @@ def build_frame(mood: "Mood", step: int = 0) -> tuple[list[list[str]], list[tupl
         else:
             # Happy chewing 'w' mouth + bitten strawberry
             _stamp(grid, 25, 17, (" .L. ", "..RRR", "..RRR", " .RR ", "  R  "))
+    elif mood is Mood.HAPPY:
+        # Petted reaction: happy ^ ^ eyes + two dainty mini hearts dancing high above head.
+        for r in (16, 17):
+            for c in (12, 13, 14, 15, 23, 24, 25, 26):
+                grid[r][c] = "W"
+        _stamp(grid, 16, 12, (" EE ", "E  E"))
+        _stamp(grid, 16, 23, (" EE ", "E  E"))
+        mini_heart = (".P.P.", "PPPPP", ".PPP.", "..P..")
+        _stamp(grid, phase, 12, mini_heart)
+        _stamp(grid, 1 - phase, 22, mini_heart)
     elif mood is Mood.SLEEPING:
         for r in (16, 17):
             for c in (12, 13, 14, 15, 23, 24, 25, 26):
@@ -161,12 +172,13 @@ class Activity(Enum):
 
 
 class Mood(Enum):
-    """What is currently shown on screen (eating and stress override activity)."""
+    """What is currently shown on screen (temporary reactions override activity)."""
 
     IDLE = "idle"
     STUDYING = "studying"
     SLEEPING = "sleeping"
     EATING = "eating"
+    HAPPY = "happy"
     STRESSED = "stressed"
 
 
@@ -221,6 +233,18 @@ QUIPS = {
         "Sweet! What's next on the list?",
         "Happy axolotl, shorter to-do list.",
     ],
+    Mood.HAPPY: [
+        "Thanks for checking in on me ♡",
+        "Happy gill wiggles!",
+        "+5 happiness — okay, I'm cheered up.",
+        "Best desk buddy gig ever ♡",
+        "Little head pat appreciated!",
+        "All recharged — let's keep going.",
+        "Cozy vibes in the tank right now ♡",
+        "Always glad to keep you company.",
+        "Quick hi break! Don't forget water too.",
+        "Feeling extra pink and happy right now ♡",
+    ],
     Mood.SLEEPING: [
         "Break time — step away from the keyboard for a bit.",
         "Roll your shoulders back and take a slow breath.",
@@ -264,7 +288,9 @@ class Axolotl:
     """
 
     EATING_DURATION = 4.0
-    REMINDER_INTERVAL = 300.0  # Rotate coding reminders every 5 minutes.
+    PET_DURATION = 3.5
+    REMINDER_MIN = 180.0
+    REMINDER_INTERVAL = 300.0  # Rotate coding reminders randomly every 3 to 5 minutes.
 
     def __init__(self, name: str = "Axie", load_saved: bool = True):
         self.name = name
@@ -274,17 +300,37 @@ class Axolotl:
         self.activity = Activity.IDLE
         self.is_stressed = False
         self._eating_remaining = 0.0
+        self._petted_remaining = 0.0
         self._reminder_elapsed = 0.0
+        self._next_reminder = self._roll_reminder_delay()
         self._quip_index = 0
 
         if load_saved:
             self.load()
 
+    @classmethod
+    def _roll_reminder_delay(cls) -> float:
+        return random.uniform(cls.REMINDER_MIN, cls.REMINDER_INTERVAL)
+
+    def _pick_random_quip(self) -> None:
+        """Choose a random message for the current mood without repeating the last one."""
+        lines = QUIPS[self.mood]
+        if len(lines) <= 1:
+            self._quip_index = 0
+            return
+        current = self._quip_index % len(lines)
+        choices = [idx for idx in range(len(lines)) if idx != current]
+        self._quip_index = random.choice(choices)
+        self._reminder_elapsed = 0.0
+        self._next_reminder = self._roll_reminder_delay()
+
     @property
     def mood(self) -> Mood:
-        """Visual mood: temporary states (eating, CPU stress) override activity."""
+        """Visual mood: temporary states (eating, petted, CPU stress) override activity."""
         if self._eating_remaining > 0:
             return Mood.EATING
+        if self._petted_remaining > 0:
+            return Mood.HAPPY
         if self.is_stressed:
             return Mood.STRESSED
         return Mood(self.activity.value)
@@ -312,37 +358,38 @@ class Axolotl:
         self.happiness = _clamp(self.happiness + 15)
         self.tasks_fed += 1
         self._eating_remaining = self.EATING_DURATION if duration is None else max(0.0, duration)
-        self._quip_index = 0
+        self._pick_random_quip()
         self.save()
 
     def start_studying(self) -> None:
         """Switch the underlying activity to studying (Pomodoro focus started)."""
         self.activity = Activity.STUDYING
-        self._quip_index = 0
+        self._pick_random_quip()
 
     def rest(self) -> None:
         """Switch the underlying activity to sleeping (Pomodoro break started)."""
         self.activity = Activity.SLEEPING
         self.happiness = _clamp(self.happiness + 5)
-        self._quip_index = 0
+        self._pick_random_quip()
         self.save()
 
     def go_idle(self) -> None:
         """Return the underlying activity to idle (timer paused or reset)."""
         self.activity = Activity.IDLE
-        self._quip_index = 0
+        self._pick_random_quip()
 
     def set_stressed(self, stressed: bool) -> None:
         """React to high CPU usage without forgetting the underlying activity."""
         changed = self.is_stressed != bool(stressed)
         self.is_stressed = bool(stressed)
         if changed:
-            self._quip_index = 0
+            self._pick_random_quip()
 
-    def pet(self) -> str:
-        """Interact with the companion: boost happiness and cycle its message."""
+    def pet(self, duration: float | None = None) -> str:
+        """Pet the companion: trigger happy hearts state, boost happiness, and new message."""
         self.happiness = _clamp(self.happiness + 5)
-        self._quip_index += 1
+        self._petted_remaining = self.PET_DURATION if duration is None else max(0.0, duration)
+        self._pick_random_quip()
         self.save()
         return self.speech
 
@@ -356,18 +403,22 @@ class Axolotl:
         return self.name
 
     def tick(self, elapsed: float = 1.0) -> None:
-        """Advance temporary eating timer and periodic coding reminders."""
+        """Advance temporary reaction timers and random 3-5 minute coding reminders."""
         if elapsed <= 0:
             return
+        previous_mood = self.mood
         if self._eating_remaining > 0:
             self._eating_remaining = max(0.0, self._eating_remaining - elapsed)
-            if self._eating_remaining == 0:
-                self._quip_index = 0
+        if self._petted_remaining > 0:
+            self._petted_remaining = max(0.0, self._petted_remaining - elapsed)
+
+        if self.mood is not previous_mood:
+            self._pick_random_quip()
+            return
 
         self._reminder_elapsed += elapsed
-        if self._reminder_elapsed >= self.REMINDER_INTERVAL:
-            self._reminder_elapsed = 0.0
-            self._quip_index += 1
+        if self._reminder_elapsed >= self._next_reminder:
+            self._pick_random_quip()
 
     def save(self) -> bool:
         """Persist companion stats to pet_state.json."""
