@@ -20,7 +20,7 @@ class StatusBar(Horizontal):
             super().__init__()
             self.is_high = is_high
 
-    BAR_WIDTH = 8
+    BAR_WIDTH = 5
 
     def __init__(self, monitor: SystemMonitor):
         super().__init__(id="status-bar")
@@ -60,16 +60,14 @@ class StatusBar(Horizontal):
         self.refresh_sync()
 
     def refresh_cpu(self):
-        """For example: ▮▮▮░░░░░  30%   (turns red above the threshold)."""
+        """Compact 5-square meter matching Happy/Food: ■■□□□ 31%."""
         percent = self.monitor.percent
         filled = round(percent / 100 * self.BAR_WIDTH)
         color = "#f38ba8" if self.monitor.is_high else "#2dd4bf"
         line = Text()
-        line.append("▮" * filled, style=color)
-        line.append("░" * (self.BAR_WIDTH - filled), style="#585b70")
+        line.append("■" * filled, style=color)
+        line.append("□" * (self.BAR_WIDTH - filled), style="#585b70")
         line.append(f" {percent:3.0f}%", style="bold #fff0f5")
-        if self.monitor.is_high:
-            line.append("  busy!", style="bold #f38ba8")
         self.query_one("#cpu-box", Static).update(line)
 
     def refresh_sync(self):
@@ -77,7 +75,7 @@ class StatusBar(Horizontal):
         state = self.sync_state
         if state == "connecting":
             line.append("◌ ", style="bold #f9e2af")
-            line.append("Connecting to Google… check your browser", style="#fff0f5")
+            line.append("Signing in via browser…", style="#fff0f5")
         elif state == "done":
             line.append("✓ ", style="bold #2dd4bf")
             line.append(self.sync_message, style="#fff0f5")
@@ -90,12 +88,12 @@ class StatusBar(Horizontal):
             line.append("● ", style="bold #2dd4bf")
             line.append("Signed in · press ", style="#fff0f5")
             line.append("g", style="bold #f5a9b8")
-            line.append(" to import tasks & events", style="#fff0f5")
+            line.append(" to sync Tasks & Calendar", style="#fff0f5")
         else:
             line.append("○ ", style="#c8b6c2")
-            line.append("Not connected · press ", style="#c8b6c2")
+            line.append("Offline · press ", style="#c8b6c2")
             line.append("g", style="bold #f5a9b8")
-            line.append(" to import Google Tasks & Calendar", style="#c8b6c2")
+            line.append(" to sync Tasks & Calendar", style="#c8b6c2")
         self.query_one("#sync-box", Static).update(line)
 
 

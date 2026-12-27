@@ -153,74 +153,62 @@ Footer {
 
 #audio-panel {
     width: 100%;
-    height: auto;
-    min-height: 4;
+    height: 3;
+    overflow: hidden;
 }
 
-/* Sound panel: two rows with identical column widths so everything lines up. */
-.sound-row {
-    height: 1;
-    width: 100%;
+.sound-card {
+    width: 1fr;
+    height: 3;
     align: center middle;
+    overflow: hidden;
 }
 
-.sound-row:first-child {
-    margin-bottom: 1;
+#alarm-card {
+    margin-left: 1;
 }
 
-.sound-name {
-    width: 8;
-    color: $pink;
-    text-style: bold;
-}
-
-.sound-detail {
-    width: 7;
-    color: $teal-soft;
-}
-
-.sound-row Button {
+.sound-card Button {
     background: $surface-alt;
     color: $text;
     border: none;
-    padding: 0 1;
-    margin: 0 0 0 1;
+    padding: 0;
 }
 
-.sound-row Button:hover {
+.sound-card Button:hover {
     background: $teal;
     color: $bg;
 }
 
-.sound-row Button:focus {
+.sound-card Button:focus {
     background: $pink;
     color: $bg;
     text-style: bold;
 }
 
 .sound-action {
-    width: 8;
-    min-width: 8;
+    width: 6;
+    min-width: 6;
+    margin: 0 1 0 0;
 }
 
-.sound-vol-label {
-    width: 4;
-    margin-left: 2;
-    color: $muted;
+.sound-vol-start {
+    margin-left: 1;
 }
 
 .sound-step {
     width: 3;
     min-width: 3;
+    margin: 0;
 }
 
 .sound-percent {
     width: 5;
+    margin: 0;
     content-align: center middle;
     text-align: center;
     color: $teal-soft;
     text-style: bold;
-    margin-left: 1;
 }
 
 #tasks-panel {
@@ -247,24 +235,27 @@ Footer {
     color: $text;
 }
 
-/* Bottom row: small CPU meter (1/3) + Google sync status (2/3). */
+/* Bottom row: compact CPU meter + roomy Google sync status box. */
 #status-bar {
     width: 100%;
     height: 3;
     margin-bottom: 0;
+    overflow: hidden;
 }
 
 #cpu-box {
-    width: 1fr;
+    width: 16;
     height: 3;
-    content-align: left middle;
+    content-align: center middle;
+    overflow: hidden;
 }
 
 #sync-box {
-    width: 2fr;
+    width: 1fr;
     height: 3;
     margin-left: 1;
     content-align: left middle;
+    overflow: hidden;
 }
 
 /* Pomodoro panel widgets (from ui/timer.py). */
