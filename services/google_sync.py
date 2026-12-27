@@ -73,7 +73,7 @@ def _get_credentials():
             pass  # access was revoked: continue with a new sign-in
 
     if not secrets_path.exists():
-        raise GoogleSyncError(f"Missing {secrets_path}, see README")
+        raise GoogleSyncError("Setup needed: add credentials.json in ~/.codebuddy")
     try:
         flow = InstalledAppFlow.from_client_secrets_file(str(secrets_path), SCOPES)
         # Starts a temporary local server that receives Google's answer.

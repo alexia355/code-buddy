@@ -157,12 +157,70 @@ Footer {
     min-height: 4;
 }
 
-#audio-panel .buttons {
-    margin-bottom: 0;
+/* Sound panel: two rows with identical column widths so everything lines up. */
+.sound-row {
+    height: 1;
+    width: 100%;
+    align: center middle;
 }
 
-#audio-panel .buttons:first-child {
+.sound-row:first-child {
     margin-bottom: 1;
+}
+
+.sound-name {
+    width: 8;
+    color: $pink;
+    text-style: bold;
+}
+
+.sound-detail {
+    width: 7;
+    color: $teal-soft;
+}
+
+.sound-row Button {
+    background: $surface-alt;
+    color: $text;
+    border: none;
+    padding: 0 1;
+    margin: 0 0 0 1;
+}
+
+.sound-row Button:hover {
+    background: $teal;
+    color: $bg;
+}
+
+.sound-row Button:focus {
+    background: $pink;
+    color: $bg;
+    text-style: bold;
+}
+
+.sound-action {
+    width: 8;
+    min-width: 8;
+}
+
+.sound-vol-label {
+    width: 4;
+    margin-left: 2;
+    color: $muted;
+}
+
+.sound-step {
+    width: 3;
+    min-width: 3;
+}
+
+.sound-percent {
+    width: 5;
+    content-align: center middle;
+    text-align: center;
+    color: $teal-soft;
+    text-style: bold;
+    margin-left: 1;
 }
 
 #tasks-panel {
@@ -189,18 +247,23 @@ Footer {
     color: $text;
 }
 
-/* Compact CPU & status panel in the right column. */
-.status-bar,
+/* Bottom row: small CPU meter (1/3) + Google sync status (2/3). */
 #status-bar {
     width: 100%;
     height: 3;
-    background: $surface;
-    border: round $teal;
-    border-title-color: $pink;
-    border-title-style: bold;
-    color: $text;
-    padding: 0 1;
     margin-bottom: 0;
+}
+
+#cpu-box {
+    width: 1fr;
+    height: 3;
+    content-align: left middle;
+}
+
+#sync-box {
+    width: 2fr;
+    height: 3;
+    margin-left: 1;
     content-align: left middle;
 }
 

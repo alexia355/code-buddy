@@ -291,6 +291,8 @@ class Axolotl:
     PET_DURATION = 3.5
     REMINDER_MIN = 180.0
     REMINDER_INTERVAL = 300.0  # Rotate coding reminders randomly every 3 to 5 minutes.
+    HUNGER_DECAY_INTERVAL = 360.0     # Gets +5 hungrier (-5 Food) every 6 minutes.
+    HAPPINESS_DECAY_INTERVAL = 480.0  # Loses 5 happiness every 8 minutes without interaction.
 
     def __init__(self, name: str = "Axie", load_saved: bool = True):
         self.name = name
@@ -302,6 +304,8 @@ class Axolotl:
         self._eating_remaining = 0.0
         self._petted_remaining = 0.0
         self._reminder_elapsed = 0.0
+        self._hunger_elapsed = 0.0
+        self._happiness_elapsed = 0.0
         self._next_reminder = self._roll_reminder_delay()
         self._quip_index = 0
 
@@ -403,7 +407,7 @@ class Axolotl:
         return self.name
 
     def tick(self, elapsed: float = 1.0) -> None:
-        """Advance temporary reaction timers and random 3-5 minute coding reminders."""
+        """Advance temporary reactions, gradual hunger/happiness drain, and reminders."""
         if elapsed <= 0:
             return
         previous_mood = self.mood
@@ -411,6 +415,17 @@ class Axolotl:
             self._eating_remaining = max(0.0, self._eating_remaining - elapsed)
         if self._petted_remaining > 0:
             self._petted_remaining = max(0.0, self._petted_remaining - elapsed)
+
+        # Gradual Tamagotchi stat decay over long sessions so feeding & petting matter.
+        self._hunger_elapsed += elapsed
+        while self._hunger_elapsed >= self.HUNGER_DECAY_INTERVAL:
+            self._hunger_elapsed -= self.HUNGER_DECAY_INTERVAL
+            self.hunger = _clamp(self.hunger + 5)
+
+        self._happiness_elapsed += elapsed
+        while self._happiness_elapsed >= self.HAPPINESS_DECAY_INTERVAL:
+            self._happiness_elapsed -= self.HAPPINESS_DECAY_INTERVAL
+            self.happiness = _clamp(self.happiness - 5)
 
         if self.mood is not previous_mood:
             self._pick_random_quip()

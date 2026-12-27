@@ -261,7 +261,7 @@ class PetPanel(Vertical):
         stats.append("  ·  ", style="#585b70")
         stats.append(MOOD_LABELS[self.pet.mood], style="bold #5eead4")
         stats.append("  ·  ", style="#585b70")
-        stats.append(" Full ", style="#fff0f5")
+        stats.append(" Food ", style="#fff0f5")
         stats.append_text(_bar(self.pet.fullness))
 
         self.query_one("#pet-art", Static).update(sprite)

@@ -1,6 +1,6 @@
 """Tasks panel: scrollable task list, due dates, and keyboard toggle."""
 
-from datetime import date
+from datetime import date, datetime
 
 from rich.text import Text
 from textual import on
@@ -28,7 +28,11 @@ def format_task_line(task: Task, today: date | None = None) -> Text:
         line.append(task.title, style="#fff0f5")
 
     if task.due_date:
-        is_overdue = not task.done and task.due_date < current_day.isoformat()
+        if " " in task.due_date:
+            now_stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
+            is_overdue = not task.done and task.due_date < now_stamp
+        else:
+            is_overdue = not task.done and task.due_date < current_day.isoformat()
         due_style = "bold #f9e2af" if is_overdue else "#5eead4"
         line.append(f"  ({task.due_date})", style=due_style)
 
@@ -152,7 +156,7 @@ class TaskPanel(Vertical):
 
 
 class TaskScreen(ModalScreen):
-    """Modal dialog for creating or editing a task and its optional due date."""
+    """Modal dialog for creating or editing a task with optional date and time."""
 
     BINDINGS = [("escape", "cancel", "Cancel")]
 
@@ -160,7 +164,9 @@ class TaskScreen(ModalScreen):
         super().__init__()
         self._heading = heading
         self._title = title
-        self._due_date = due_date
+        parts = due_date.split(" ", 1) if due_date else [""]
+        self._due_day = parts[0]
+        self._due_time = parts[1] if len(parts) > 1 else ""
 
     def compose(self) -> ComposeResult:
         with Vertical(classes="dialog"):
@@ -168,19 +174,29 @@ class TaskScreen(ModalScreen):
             yield Label("Title")
             yield Input(self._title, placeholder="e.g. Finish DPP slides", id="task-title")
             yield Label("Due date (optional, YYYY-MM-DD)")
-            yield Input(self._due_date, placeholder="2026-12-28", id="task-due")
+            yield Input(self._due_day, placeholder="2026-12-28", id="task-due")
+            yield Label("Due time (optional, HH:MM)")
+            yield Input(self._due_time, placeholder="14:30", id="task-time")
             yield Label("", id="error")
             yield Label("Enter = save    Esc = cancel", classes="hint")
 
     @on(Input.Submitted)
     def save(self) -> None:
         title = self.query_one("#task-title", Input).value
-        due_date = self.query_one("#task-due", Input).value
+        due_day = self.query_one("#task-due", Input).value.strip()
+        due_time = self.query_one("#task-time", Input).value.strip()
+
+        if due_time and not due_day:
+            due_day = date.today().isoformat()
+        combined = f"{due_day} {due_time}".strip() if due_day else ""
+
         try:
-            # Reuse Task validation so title and date rules live in one place.
-            validated = Task(title=title, due_date=due_date)
-        except ValueError as exc:
-            self.query_one("#error", Label).update(str(exc))
+            # Reuse Task validation so title, date, and time rules live in one place.
+            validated = Task(title=title, due_date=combined)
+        except ValueError:
+            self.query_one("#error", Label).update(
+                "Enter a title, YYYY-MM-DD date, and optional HH:MM time"
+            )
             return
         self.dismiss((validated.title, validated.due_date))
 

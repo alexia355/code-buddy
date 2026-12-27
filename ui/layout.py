@@ -46,7 +46,7 @@ class MainLayout(Vertical):
         Binding("1", "toggle_panel('timer')", "Timer"),
         Binding("2", "toggle_panel('tasks')", "Tasks"),
         Binding("3", "toggle_panel('audio')", "Sound"),
-        Binding("4", "toggle_panel('status')", "CPU"),
+        Binding("4", "toggle_panel('status')", "Status"),
         Binding("0", "toggle_zen", "Zen"),
         Binding("p", "focus_zone('pet-panel')", "Pet", show=False),
         Binding("t", "focus_zone('timer-panel')", "Timer", show=False),
@@ -82,8 +82,8 @@ class MainLayout(Vertical):
             with Vertical(id="right-column", classes="column"):
                 yield self.timer
                 yield self.audio
-                yield self.status_bar
                 yield self.tasks
+                yield self.status_bar
         yield Footer(show_command_palette=False)
 
     def on_resize(self, event: Resize) -> None:

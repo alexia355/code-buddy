@@ -88,6 +88,24 @@ def test_tick_rotates_coding_reminders(data_dir):
     assert pet.speech != before
 
 
+def test_stats_gradually_decay_over_time(data_dir):
+    """Food (fullness) and happiness drain slowly over long sessions and clamp at 0."""
+    pet = Axolotl()
+    start_food = pet.fullness
+    start_happy = pet.happiness
+
+    pet.tick(pet.HUNGER_DECAY_INTERVAL)
+    assert pet.fullness == start_food - 5
+
+    pet.tick(pet.HAPPINESS_DECAY_INTERVAL)
+    assert pet.happiness == start_happy - 5
+
+    # Huge elapsed time clamps cleanly at 0..100 without going negative.
+    pet.tick(pet.HAPPINESS_DECAY_INTERVAL * 50)
+    assert pet.fullness == 0
+    assert pet.happiness == 0
+
+
 def test_state_persists_across_restarts(data_dir):
     """Saved companion stats are restored when creating a new Axolotl instance."""
     pet = Axolotl(name="Pinky")
