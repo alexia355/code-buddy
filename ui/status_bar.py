@@ -45,6 +45,11 @@ class StatusBar(Horizontal):
             self.post_message(self.CpuAlert(self.monitor.is_high))
         self.refresh_cpu()
 
+    @property
+    def info(self) -> str:
+        """Latest status or Google sync message (used by app integration tests)."""
+        return self.sync_message
+
     def show_sync(self, state, message=""):
         """Update the Google box. state: idle, connecting, done or error."""
         self.sync_state = state
