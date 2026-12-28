@@ -1,11 +1,33 @@
 """Main screen layout: arranges the panels and adapts to narrow terminals."""
 
+from datetime import datetime
+
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import Grid, Vertical
+from textual.containers import Grid, Horizontal, Vertical
 from textual.events import Resize
 from textual.widget import Widget
-from textual.widgets import Footer, Header, Static
+from textual.widgets import Footer, Label, Static
+
+
+class TopBar(Horizontal):
+    """Cozy custom top bar replacing Textual's plain default Header."""
+
+    def __init__(self):
+        super().__init__(id="top-bar")
+
+    def compose(self) -> ComposeResult:
+        yield Label(" ♡ CodeBuddy ", id="brand-title")
+        yield Label("terminal companion", id="brand-subtitle")
+        yield Label("", id="top-clock")
+
+    def on_mount(self) -> None:
+        self.set_interval(1.0, self._update_clock)
+        self._update_clock()
+
+    def _update_clock(self) -> None:
+        now = datetime.now().strftime("%H:%M")
+        self.query_one("#top-clock", Label).update(f"✦  {now}")
 
 
 def _placeholder(panel_id: str, title: str, classes: str = "panel") -> Static:
@@ -24,7 +46,7 @@ class MainLayout(Vertical):
         Binding("1", "toggle_panel('timer')", "Timer"),
         Binding("2", "toggle_panel('tasks')", "Tasks"),
         Binding("3", "toggle_panel('audio')", "Sound"),
-        Binding("4", "toggle_panel('status')", "CPU"),
+        Binding("4", "toggle_panel('status')", "Status"),
         Binding("0", "toggle_zen", "Zen"),
         Binding("p", "focus_zone('pet-panel')", "Pet", show=False),
         Binding("t", "focus_zone('timer-panel')", "Timer", show=False),
@@ -53,15 +75,15 @@ class MainLayout(Vertical):
         )
 
     def compose(self) -> ComposeResult:
-        yield Header(show_clock=True)
+        yield TopBar()
         with Grid(id="columns"):
             with Vertical(id="left-column", classes="column"):
                 yield self.pet
             with Vertical(id="right-column", classes="column"):
                 yield self.timer
                 yield self.audio
-                yield self.status_bar
                 yield self.tasks
+                yield self.status_bar
         yield Footer(show_command_palette=False)
 
     def on_resize(self, event: Resize) -> None:

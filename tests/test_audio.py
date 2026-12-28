@@ -2,7 +2,7 @@
 
 import pytest
 
-from services.audio import AudioManager
+from services.audio import AMBIENT_SOUNDS, AudioManager
 
 
 @pytest.fixture
@@ -34,7 +34,11 @@ def test_volumes_are_independent_and_limited(audio):
 def test_tracks_rotate(audio):
     """Next goes through every ambient sound and back to the first."""
     first = audio.track
-    assert audio.next_track() != first
+    seen = [first]
+    for _ in range(len(AMBIENT_SOUNDS) - 1):
+        track = audio.next_track()
+        assert track not in seen
+        seen.append(track)
     assert audio.next_track() == first
 
 

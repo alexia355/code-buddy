@@ -64,14 +64,20 @@ def test_rest_and_go_idle_update_activity(data_dir):
     assert pet.mood is Mood.IDLE
 
 
-def test_pet_interaction_cycles_speech_and_boosts_happiness(data_dir):
-    """Petting increases happiness and rotates the companion's reminder message."""
+def test_pet_interaction_triggers_happy_mood_and_boosts_happiness(data_dir):
+    """Petting enters Mood.HAPPY temporarily, boosts happiness, and restores activity."""
     pet = Axolotl()
+    pet.start_studying()
     pet.happiness = 50
-    first = pet.speech
-    second = pet.pet()
+    before = pet.speech
+    after = pet.pet(duration=3.5)
+
+    assert pet.mood is Mood.HAPPY
     assert pet.happiness == 55
-    assert second != first
+    assert after != before
+
+    pet.tick(3.5)
+    assert pet.mood is Mood.STUDYING
 
 
 def test_tick_rotates_coding_reminders(data_dir):
@@ -80,6 +86,24 @@ def test_tick_rotates_coding_reminders(data_dir):
     before = pet.speech
     pet.tick(pet.REMINDER_INTERVAL)
     assert pet.speech != before
+
+
+def test_stats_gradually_decay_over_time(data_dir):
+    """Food (fullness) and happiness drain slowly over long sessions and clamp at 0."""
+    pet = Axolotl()
+    start_food = pet.fullness
+    start_happy = pet.happiness
+
+    pet.tick(pet.HUNGER_DECAY_INTERVAL)
+    assert pet.fullness == start_food - 5
+
+    pet.tick(pet.HAPPINESS_DECAY_INTERVAL)
+    assert pet.happiness == start_happy - 5
+
+    # Huge elapsed time clamps cleanly at 0..100 without going negative.
+    pet.tick(pet.HAPPINESS_DECAY_INTERVAL * 50)
+    assert pet.fullness == 0
+    assert pet.happiness == 0
 
 
 def test_state_persists_across_restarts(data_dir):

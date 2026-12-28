@@ -1,7 +1,7 @@
 """Task data model and JSON persistence, independent of the user interface."""
 
 from dataclasses import asdict, dataclass, field
-from datetime import date
+from datetime import date, datetime
 from uuid import uuid4
 
 from storage import json_storage
@@ -10,15 +10,22 @@ TASKS_FILE = "tasks.json"
 
 
 def normalize_due_date(value: str | None) -> str:
-    """Validate and normalize an optional YYYY-MM-DD due date string."""
+    """Validate an optional deadline: 'YYYY-MM-DD' or 'YYYY-MM-DD HH:MM'."""
     if value is None:
         return ""
-    cleaned = value.strip()
+    cleaned = " ".join(value.strip().split())
     if not cleaned:
         return ""
-    # Raises ValueError for invalid calendar dates (e.g. 2026-02-30).
-    date.fromisoformat(cleaned)
-    return cleaned
+
+    parts = cleaned.split(" ")
+    if len(parts) == 1:
+        date.fromisoformat(parts[0])
+        return parts[0]
+    if len(parts) == 2:
+        date.fromisoformat(parts[0])
+        parsed_time = datetime.strptime(parts[1], "%H:%M")
+        return f"{parts[0]} {parsed_time.strftime('%H:%M')}"
+    raise ValueError("Use YYYY-MM-DD or YYYY-MM-DD HH:MM")
 
 
 @dataclass

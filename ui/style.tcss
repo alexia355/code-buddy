@@ -17,9 +17,28 @@ Screen {
     color: $text;
 }
 
-Header {
+#top-bar {
+    height: 1;
+    width: 100%;
     background: $surface-alt;
-    color: $pink;
+    padding: 0 1;
+}
+
+#brand-title {
+    background: $pink;
+    color: $bg;
+    text-style: bold;
+}
+
+#brand-subtitle {
+    color: $muted;
+    margin-left: 2;
+    width: 1fr;
+}
+
+#top-clock {
+    color: $teal-soft;
+    text-style: bold;
 }
 
 Footer {
@@ -39,7 +58,7 @@ Footer {
     grid-columns: 1fr 1fr;
     grid-gutter: 0 1;
     height: 1fr;
-    padding: 0 1;
+    padding: 1 1 0 1;
 }
 
 .column {
@@ -86,30 +105,35 @@ Footer {
 
 #pet-panel {
     height: 1fr;
-    align: center middle;
     margin-bottom: 0;
 }
 
 #pet-bubble {
-    width: auto;
-    content-align: center middle;
-    margin-bottom: 0;
+    width: 100%;
+    height: auto;
+    content-align: center top;
+    margin-top: 1;
 }
 
 #pet-art {
-    width: auto;
-    height: 16;
-    content-align: center middle;
+    width: 100%;
+    height: 1fr;
+    content-align: left top;
 }
 
 #pet-stats {
     width: 100%;
+    height: auto;
     text-align: center;
     margin-top: 0;
 }
 
 #pet-panel .buttons {
+    width: 100%;
+    height: auto;
+    align: center middle;
     margin-top: 1;
+    margin-bottom: 1;
 }
 
 #pet-action,
@@ -129,16 +153,62 @@ Footer {
 
 #audio-panel {
     width: 100%;
-    height: auto;
-    min-height: 4;
+    height: 3;
+    overflow: hidden;
 }
 
-#audio-panel .buttons {
-    margin-bottom: 0;
+.sound-card {
+    width: 1fr;
+    height: 3;
+    align: center middle;
+    overflow: hidden;
 }
 
-#audio-panel .buttons:first-child {
-    margin-bottom: 1;
+#alarm-card {
+    margin-left: 1;
+}
+
+.sound-card Button {
+    background: $surface-alt;
+    color: $text;
+    border: none;
+    padding: 0;
+}
+
+.sound-card Button:hover {
+    background: $teal;
+    color: $bg;
+}
+
+.sound-card Button:focus {
+    background: $pink;
+    color: $bg;
+    text-style: bold;
+}
+
+.sound-action {
+    width: 6;
+    min-width: 6;
+    margin: 0 1 0 0;
+}
+
+.sound-vol-start {
+    margin-left: 1;
+}
+
+.sound-step {
+    width: 3;
+    min-width: 3;
+    margin: 0;
+}
+
+.sound-percent {
+    width: 5;
+    margin: 0;
+    content-align: center middle;
+    text-align: center;
+    color: $teal-soft;
+    text-style: bold;
 }
 
 #tasks-panel {
@@ -165,19 +235,27 @@ Footer {
     color: $text;
 }
 
-/* Compact CPU & status panel in the right column. */
-.status-bar,
+/* Bottom row: compact CPU meter + roomy Google sync status box. */
 #status-bar {
     width: 100%;
     height: 3;
-    background: $surface;
-    border: round $teal;
-    border-title-color: $pink;
-    border-title-style: bold;
-    color: $text;
-    padding: 0 1;
     margin-bottom: 0;
+    overflow: hidden;
+}
+
+#cpu-box {
+    width: 16;
+    height: 3;
+    content-align: center middle;
+    overflow: hidden;
+}
+
+#sync-box {
+    width: 1fr;
+    height: 3;
+    margin-left: 1;
     content-align: left middle;
+    overflow: hidden;
 }
 
 /* Pomodoro panel widgets (from ui/timer.py). */

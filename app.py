@@ -4,6 +4,8 @@ The modules don't know about each other. Each panel posts messages
 ("a session finished", "a task was completed") and the app decides who reacts.
 """
 
+from datetime import datetime
+
 from textual import on, work
 from textual.app import App, ComposeResult
 from textual.binding import Binding
@@ -29,6 +31,7 @@ class CodeBuddyApp(App):
     TITLE = "CodeBuddy"
     CSS_PATH = "ui/style.tcss"
     ENABLE_COMMAND_PALETTE = False
+    ALLOW_SELECT = False
     # Only keys that the layout and the panels don't already use.
     BINDINGS = [
         Binding("s", "toggle_timer", "Start/Pause"),
@@ -84,10 +87,10 @@ class CodeBuddyApp(App):
     def session_finished(self, event):
         if event.finished is Phase.WORK:
             self.audio.play_alarm("work_done")
-            self.status_bar.show_info("Great work! Time for a break.")
+            self.notify("Great work! Time for a break.", title="Pomodoro")
         else:
             self.audio.play_alarm("break_done")
-            self.status_bar.show_info("Break is over. Let's focus!")
+            self.notify("Break is over. Let's focus!", title="Pomodoro")
         self._follow_phase(event.next_phase)
         self.axolotl.save()
 
@@ -130,7 +133,7 @@ class CodeBuddyApp(App):
     # Google
 
     def action_sync_google(self):
-        self.status_bar.show_info("Connecting to Google...")
+        self.status_bar.show_sync("connecting")
         self._download_google()
 
     @work(thread=True, exclusive=True)
@@ -140,14 +143,15 @@ class CodeBuddyApp(App):
         try:
             tasks = google_sync.fetch_all()
         except google_sync.GoogleSyncError as error:
-            self.call_from_thread(self.status_bar.show_info, str(error))
+            self.call_from_thread(self.status_bar.show_sync, "error", str(error))
         else:
             self.call_from_thread(self._add_google_tasks, tasks)
 
     def _add_google_tasks(self, tasks):
         added = self.task_manager.merge_external(tasks)
         self.task_panel.refresh_view()
-        self.status_bar.show_info(f"Google sync done: {added} new")
+        when = datetime.now().strftime("%H:%M")
+        self.status_bar.show_sync("done", f"Synced at {when} · {added} new task(s) added")
 
     # Keys
 

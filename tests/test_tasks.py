@@ -28,13 +28,20 @@ def test_empty_title_is_rejected(data_dir, bad_title):
     assert manager.tasks == []
 
 
-@pytest.mark.parametrize("bad_date", ["2026-02-30", "28-12-2026", "tomorrow"])
+@pytest.mark.parametrize("bad_date", ["2026-02-30", "28-12-2026", "tomorrow", "2026-12-28 25:00"])
 def test_invalid_due_date_is_rejected(data_dir, bad_date):
-    """Only empty strings or valid YYYY-MM-DD dates are accepted."""
+    """Only empty strings, YYYY-MM-DD, or YYYY-MM-DD HH:MM are accepted."""
     manager = TaskManager()
     with pytest.raises(ValueError):
         manager.add("Submit report", due_date=bad_date)
     assert manager.tasks == []
+
+
+def test_due_date_supports_optional_time(data_dir):
+    """Deadlines can include an HH:MM hour and minute alongside the date."""
+    manager = TaskManager()
+    task = manager.add("Final presentation", due_date="2026-12-28 9:30")
+    assert task.due_date == "2026-12-28 09:30"
 
 
 def test_edit_updates_task_and_validates_before_changing(data_dir):
