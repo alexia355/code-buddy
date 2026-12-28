@@ -1,5 +1,7 @@
 # CodeBuddy
 
+**GitHub:** https://github.com/alexia355/code-buddy
+
 CodeBuddy is a terminal productivity app built with [Textual](https://textual.textualize.io/) and [Rich](https://github.com/Textualize/rich), featuring an animated pixel-art axolotl companion. It combines a Pomodoro timer, a to-do list, live CPU monitoring, and calming background music — and the axolotl reacts live to what you do: it studies while you focus, sleeps during breaks, eats a strawberry when you finish a task, celebrates when you pet it, and gets stressed when the CPU stays busy.
 
 Made by **Alexia Mitrache** and **Bianca Nicoleta Chirica** (323CA) for the DPP course.
@@ -18,6 +20,18 @@ Made by **Alexia Mitrache** and **Bianca Nicoleta Chirica** (323CA) for the DPP 
 
 - Python 3.10 to 3.13
 - A modern terminal with UTF-8 and truecolor support (Windows Terminal, VS Code integrated terminal, GNOME Terminal, iTerm2), at least 90 columns wide for the two-column layout
+
+## Technologies
+
+- **Python 3.10+**
+- **Textual** and **Rich**: terminal user interface, layout, widgets and animations
+- **pygame.mixer**: alarms and ambient music, synthesized in code
+- **psutil**: live CPU monitoring
+- **google-api-python-client** and **google-auth-oauthlib**: OAuth2 and read-only Google Tasks / Calendar import
+- **json**: local persistence
+- **pytest**: unit and integration tests
+- **Git and GitHub**: one branch per member, pull requests into `main`
+- **Paradigms**: object-oriented design for the domain classes (`Axolotl`, `PomodoroTimer`, `Task`) and event-driven programming with Textual messages, so the interface stays responsive
 
 ## Installation
 
@@ -97,6 +111,35 @@ Everything is saved in the `.codebuddy` folder in your home directory: tasks, th
 | `storage/` | Atomic JSON saving and loading with `.bak` recovery |
 | `tests/` | `pytest` unit and integration tests |
 | `app.py` | Entry point that connects all modules via events |
+
+## Contributions
+
+**Alexia Mitrache**
+- JSON storage with backups for corrupted files and safe writes (`storage/`)
+- Pomodoro timer: logic and Textual panel with a duration dialog (`core/pomodoro.py`, `ui/timer.py`)
+- CPU monitor and status bar logic (`services/monitor.py`, `ui/status_bar.py`)
+- Audio manager with separate alarm and ambient channels and volumes (`services/audio.py`, `ui/audio.py`)
+- Google Tasks and Calendar sync with OAuth2 (`services/google_sync.py`)
+- `app.py`, which connects all the modules through messages
+- Tests for storage, Pomodoro, CPU, audio, Google sync and the whole app
+- First version of the README, `requirements.txt` and the project setup
+
+**Bianca Nicoleta Chirica**
+- Main screen layout: responsive narrow mode, toggleable panels, zen mode, key bindings and custom top bar (`ui/layout.py`)
+- Pink and teal Textual theme (`ui/style.tcss`)
+- Axolotl companion: moods, stats that decay over time, reminders and quips, petting reaction, renaming and saving (`core/pet.py`)
+- Pixel-art axolotl rendered with half-blocks, thought bubble and 2D roaming in its tank (`ui/pet.py`)
+- To-do list: `Task` validation with dates and HH:MM times, `TaskManager` with reward protection and Google deduplication, task panel and add/edit dialog (`core/tasks.py`, `ui/tasks.py`)
+- 8 melodic background music loops and the redesign of the sound cards and the CPU / Google bar
+- Tests for the axolotl and tasks, extended README and the `codebuddy` alias guide, testing on Windows
+
+## Challenges
+
+- **Textual's event loop.** Animations, the timer and CPU polling had to run without freezing the keyboard. We used `set_interval` instead of loops with `sleep`, and a background worker with `call_from_thread` for the slow Google requests.
+- **Keeping modules independent.** Panels post messages (`Started`, `Finished`, `Completed`, `CpuAlert`) and only `app.py` decides who reacts, so each of us could build and test a module on her own branch.
+- **Google OAuth2 setup.** Google Cloud required 2-step verification, the consent screen needed test users, and the Calendar API had to be enabled separately. A clear `GoogleSyncError` keeps the app working offline when anything goes wrong.
+- **Matching our modules.** Google tasks had to fit the `Task` class (an empty string instead of `None` for no date, a default for blank titles); tests caught these mismatches early.
+- **Working on Linux and Windows.** We pinned the dependencies in `requirements.txt`, kept user data in `~/.codebuddy` instead of the repo, and tested on both systems.
 
 ## Tests
 
