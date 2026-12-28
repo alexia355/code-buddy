@@ -83,6 +83,15 @@ Footer {
     height: auto;
 }
 
+#main-layout.narrow #pet-panel {
+    height: auto;
+    min-height: 24;
+}
+
+#main-layout.narrow #pet-art {
+    height: 16;
+}
+
 #main-layout.narrow #tasks-panel {
     height: auto;
     min-height: 14;
